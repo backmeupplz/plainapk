@@ -61,4 +61,19 @@ class ForgeTest {
         // A renamed repository's feed points at its new home, where its downloads live
         assertEquals("new/r" to "v2", Forge.atomFirstLink("""<link href="https://github.com/new/r/releases/tag/v2"/>"""))
     }
+
+    /** A repo that also publishes releases without an APK (Plaintext's command line) gets its newest one with an APK. */
+    @Test fun newestReleaseWithAnApk() {
+        val atom = """<link href="https://github.com/o/r/releases/tag/v0.1.1"/><id>https://github.com/o/r/releases/tag/v0.1.1</id>
+            <link href="https://github.com/o/r/releases/tag/apps-0.1.1-test.96"/><link href="https://github.com/o/r/releases/tag/apps-0.1.0-test.94"/>"""
+        assertEquals(listOf("v0.1.1", "apps-0.1.1-test.96", "apps-0.1.0-test.94"), Forge.atomLinks(atom).map { it.second })
+        val cli = Release("v0.1.1", listOf(Asset("plaintext-aarch64-unknown-linux-musl.tar.gz", "https://x/cli.tar.gz")))
+        val apps = Release("apps-0.1.1-test.96", listOf(Asset("plaintext-android-0.1.1-test.96.apk", "https://x/app.apk")))
+        val fits = { a: List<Asset> -> Forge.pick(a, arm64) != null }
+        var fetched = 0
+        val list = listOf(cli, apps, cli).map { r -> { fetched++; r } }
+        assertEquals("apps-0.1.1-test.96", Forge.newestFitting(list, fits).tag)
+        assertEquals(2, fetched) // stops at the first that fits
+        assertEquals("v0.1.1", Forge.newestFitting(listOf({ cli }), fits).tag) // none fits: the newest, which reports no APK
+    }
 }

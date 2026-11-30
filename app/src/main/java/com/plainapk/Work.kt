@@ -113,7 +113,7 @@ object Work {
         busy[t.repo] = s(R.string.checking); changed()
         try {
             val kind = t.kind ?: Forge.detect(t.repo).also { t.kind = it }
-            val rel = Forge.latest(t.repo, kind, t.prerelease)
+            val rel = Forge.latest(t.repo, kind, t.prerelease) { Forge.pick(it, Build.SUPPORTED_ABIS.toList(), t.asset, t.repo) != null }
             t.latestTag = rel.tag
             t.error = null
             // Already running this release (installed elsewhere, or before we tracked it): nothing to download
@@ -189,7 +189,7 @@ object Work {
         busy[t.repo] = s(R.string.checking); changed()
         try {
             val kind = t.kind ?: Forge.detect(t.repo).also { t.kind = it }
-            val rel = Forge.latest(t.repo, kind, t.prerelease)
+            val rel = Forge.latest(t.repo, kind, t.prerelease) { Forge.pick(it, Build.SUPPORTED_ABIS.toList(), t.asset, t.repo) != null }
             val asset = Forge.pick(rel.assets, Build.SUPPORTED_ABIS.toList(), t.asset, t.repo) ?: throw IOException(s(R.string.no_apk, rel.tag))
             busy[t.repo] = s(R.string.downloading, rel.tag); progress[t.repo] = -1; changed()
             val file = File(File(ctx.cacheDir, "switch").apply { mkdirs() }, "${t.pkg}.apk")

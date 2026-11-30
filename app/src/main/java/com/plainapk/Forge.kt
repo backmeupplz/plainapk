@@ -46,27 +46,45 @@ object Forge {
         else -> if (runCatching { JSONObject(get("https://${host(repo)}/api/v1/version", follow = false)).has("version") }.getOrDefault(false)) FORGEJO else GITLAB
     }
 
-    fun latest(repo: String, kind: String, prerelease: Boolean): Release = when (kind) {
+    /**
+     * The release to install: the newest full release, or with [prerelease] (or when there is no full release) the
+     * newest release that [fits] (has an APK for this phone), so a repo that also publishes releases without one (a
+     * command line, a server) still works. Without any that fits, the newest, which then reports no APK.
+     */
+    fun latest(repo: String, kind: String, prerelease: Boolean, fits: (List<Asset>) -> Boolean = { true }): Release = when (kind) {
         GITHUB -> {
             // releases/latest redirects to the newest full release (one cheap web request); prereleases need the feed.
             // Both also reveal where a renamed or transferred repository lives now, whose downloads sit under the new path.
-            val found = (if (prerelease) null else releaseTagLink("$repo/releases/latest"))
-                ?: atomFirstLink(get("$repo/releases.atom")) ?: throw IOException("No releases")
-            val (path, tag) = found
-            Release(tag, githubAssets(get("https://github.com/$path/releases/expanded_assets/${enc(tag)}"), path, tag))
+            fun rel(l: Pair<String, String>) = Release(l.second, githubAssets(get("https://github.com/${l.first}/releases/expanded_assets/${enc(l.second)}"), l.first, l.second))
+            val full = if (prerelease) null else releaseTagLink("$repo/releases/latest")
+            if (full != null) rel(full) else newestFitting(atomLinks(get("$repo/releases.atom")).take(SCAN).map { { rel(it) } }, fits)
         }
         FORGEJO -> {
             val api = "https://${host(repo)}/api/v1/repos/${path(repo)}/releases"
-            forgejoRelease(if (prerelease) JSONArray(get("$api?limit=1")).getJSONObject(0) else JSONObject(get("$api/latest")))
+            if (prerelease) JSONArray(get("$api?limit=$SCAN")).let { a -> newestFitting((0 until a.length()).map { i -> { forgejoRelease(a.getJSONObject(i)) } }, fits) }
+            else forgejoRelease(JSONObject(get("$api/latest")))
         }
         else -> gitlabRelease(JSONObject(get("https://${host(repo)}/api/v4/projects/${enc(path(repo))}/releases/permalink/latest")))
+    }
+
+    /** How many of the newest releases to look through for one with an APK. */
+    private const val SCAN = 10
+
+    /** The first of [releases] (newest first, each fetched only when needed) that [fits], else the first. */
+    fun newestFitting(releases: List<() -> Release>, fits: (List<Asset>) -> Boolean): Release {
+        val first = releases.firstOrNull()?.invoke() ?: throw IOException("No releases")
+        if (fits(first.assets)) return first
+        return releases.drop(1).asSequence().map { it() }.firstOrNull { fits(it.assets) } ?: first
     }
 
     fun atomFirstTag(atom: String): String? = atomFirstLink(atom)?.second
 
     /** (owner/repo, tag) of the newest release link in a releases feed. */
-    fun atomFirstLink(atom: String): Pair<String, String>? = Regex("""https://github\.com/([^/"]+/[^/"]+)/releases/tag/([^"<\s]+)""").find(atom)
-        ?.let { it.groupValues[1] to java.net.URLDecoder.decode(it.groupValues[2], "UTF-8") }
+    fun atomFirstLink(atom: String): Pair<String, String>? = atomLinks(atom).firstOrNull()
+
+    /** (owner/repo, tag) of every release in a releases feed, newest first. */
+    fun atomLinks(atom: String): List<Pair<String, String>> = Regex("""https://github\.com/([^/"]+/[^/"]+)/releases/tag/([^"<\s]+)""").findAll(atom)
+        .map { it.groupValues[1] to java.net.URLDecoder.decode(it.groupValues[2], "UTF-8") }.distinct().toList()
 
     /** Follows releases/latest through any rename redirects to (current owner/repo, tag), or null without releases. */
     private fun releaseTagLink(start: String): Pair<String, String>? {
