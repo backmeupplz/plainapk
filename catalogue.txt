@@ -48,3 +48,4 @@ https://git.borodutch.com/backmeupplz/spinwell
 https://gitlab.com/ironfox-oss/IronFox
 https://codeberg.org/Freeyourgadget/Gadgetbridge
 https://github.com/yanislav-igonin/lightweight-baby-android
+https://github.com/bitchballout/yoio-bot
