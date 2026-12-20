@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">Проверить обновления</string>
+    <string name="send_feedback">Отправить отзыв…</string>
+    <string name="feedback_copied">Почтовое приложение не открылось, поэтому адрес и сведения скопированы: вставьте их в письмо.</string>
     <string name="clear">Очистить</string>
     <string name="search_hint">Поиск или ссылка на репозиторий</string>
     <string name="status_checking">Проверка обновлений…</string>

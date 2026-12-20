@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">Cerca aggiornamenti</string>
+    <string name="send_feedback">Invia feedback…</string>
+    <string name="feedback_copied">Non si è aperta nessuna app di posta, quindi l’indirizzo e i dettagli sono stati copiati: incollali in un’email.</string>
     <string name="clear">Cancella</string>
     <string name="search_hint">Cerca o incolla il link di un repository</string>
     <string name="status_checking">Ricerca di aggiornamenti…</string>

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">Buscar actualizaciones</string>
+    <string name="send_feedback">Enviar comentarios…</string>
+    <string name="feedback_copied">No se abrió ninguna app de correo, así que se copiaron la dirección y los detalles: pégalos en un correo.</string>
     <string name="clear">Borrar</string>
     <string name="search_hint">Busca o pega el enlace de un repositorio</string>
     <string name="status_checking">Buscando actualizaciones…</string>

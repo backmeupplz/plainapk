@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">Sprawdź aktualizacje</string>
+    <string name="send_feedback">Wyślij opinię…</string>
+    <string name="feedback_copied">Nie otworzyła się żadna aplikacja pocztowa, więc adres i szczegóły zostały skopiowane: wklej je do wiadomości e-mail.</string>
     <string name="clear">Wyczyść</string>
     <string name="search_hint">Szukaj lub wklej link do repozytorium</string>
     <string name="status_checking">Sprawdzanie aktualizacji…</string>

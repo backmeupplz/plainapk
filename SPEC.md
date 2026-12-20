@@ -42,6 +42,11 @@ Using `QUERY_ALL_PACKAGES`, match installed apps against the catalogue by packag
 - **One confirmation, then silent:** installed by another store but signed with the same key.
 - **Signer mismatch:** typical for F-Droid builds. Updating needs an uninstall, which loses the app's data, so warn and never download.
 
+## Feedback
+
+- A *Send feedback* button sits beside refresh at the top of the screen at every window width, and Plain APK's own sheet has a *Send feedback* row too. It opens the mail app with an email to support@borodutch.com, subject `Plain APK feedback (Android <version>)`, two empty lines to write in, then `--` and the details: app version and versionCode, Android version, device maker and model, and the app's language (`Feedback.kt`). Nothing else goes in: never the apps on the phone or the ones Plain APK tracks.
+- With no mail app, the address, subject and details are copied to the clipboard, and a sheet says so and shows them (a system toast would be cut to two lines and covered by Android 13's clipboard preview).
+
 ## To verify on a device
 
 - Whether Play keeps update ownership on Android 14+, which would mean a prompt on every update.

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">检查更新</string>
+    <string name="send_feedback">发送反馈…</string>
+    <string name="feedback_copied">没有打开邮件应用，所以已复制地址和详细信息：请将它们粘贴到邮件中。</string>
     <string name="clear">清除</string>
     <string name="search_hint">搜索，或粘贴仓库链接</string>
     <string name="status_checking">正在检查更新…</string>

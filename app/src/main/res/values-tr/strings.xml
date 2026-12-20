@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">Güncellemeleri denetle</string>
+    <string name="send_feedback">Geri bildirim gönder…</string>
+    <string name="feedback_copied">Hiçbir e-posta uygulaması açılmadı, bu yüzden adres ve ayrıntılar kopyalandı: bunları bir e-postaya yapıştırın.</string>
     <string name="clear">Temizle</string>
     <string name="search_hint">Ara veya bir depo bağlantısı yapıştır</string>
     <string name="status_checking">Güncellemeler denetleniyor…</string>

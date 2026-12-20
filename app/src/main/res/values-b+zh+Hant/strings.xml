@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">檢查更新</string>
+    <string name="send_feedback">傳送意見回饋…</string>
+    <string name="feedback_copied">沒有開啟郵件應用程式，所以已複製地址和詳細資料：請將它們貼到電子郵件中。</string>
     <string name="clear">清除</string>
     <string name="search_hint">搜尋，或貼上存放庫連結</string>
     <string name="status_checking">正在檢查更新…</string>

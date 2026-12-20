@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">Перевірити оновлення</string>
+    <string name="send_feedback">Надіслати відгук…</string>
+    <string name="feedback_copied">Поштова програма не відкрилася, тож адресу й подробиці скопійовано: вставте їх у лист.</string>
     <string name="clear">Очистити</string>
     <string name="search_hint">Пошук або посилання на репозиторій</string>
     <string name="status_checking">Перевірка оновлень…</string>

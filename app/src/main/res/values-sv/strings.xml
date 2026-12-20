@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">Sök efter uppdateringar</string>
+    <string name="send_feedback">Skicka feedback…</string>
+    <string name="feedback_copied">Ingen e-postapp öppnades, så adressen och uppgifterna har kopierats: klistra in dem i ett e-postmeddelande.</string>
     <string name="clear">Rensa</string>
     <string name="search_hint">Sök eller klistra in en repositorylänk</string>
     <string name="status_checking">Söker efter uppdateringar…</string>

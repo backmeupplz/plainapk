@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">업데이트 확인</string>
+    <string name="send_feedback">피드백 보내기…</string>
+    <string name="feedback_copied">메일 앱이 열리지 않아서 주소와 내용을 복사했어요. 이메일에 붙여넣으세요.</string>
     <string name="clear">지우기</string>
     <string name="search_hint">검색하거나 저장소 링크 붙여넣기</string>
     <string name="status_checking">업데이트 확인 중…</string>

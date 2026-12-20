@@ -102,6 +102,8 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 addView(title); addView(status)
             }, LinearLayout.LayoutParams(0, -2, 1f))
+            // *Send feedback* sits in the top bar at every width, beside refresh
+            addView(iconButton(R.drawable.ic_feedback, s(R.string.send_feedback)) { sendFeedback() }, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(refreshButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
         val clear = iconButton(R.drawable.ic_close, s(R.string.clear)) { search.setText("") }.apply { visibility = View.GONE }
@@ -360,6 +362,25 @@ class MainActivity : Activity() {
 
     private fun open(url: String) = runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 
+    /** The mail app with an email to support written (Feedback.kt); with none, the address and details are copied and shown. */
+    private fun sendFeedback() {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        val mail = Feedback.of(info.versionName ?: "", info.longVersionCode.toString(), "Android ${Build.VERSION.RELEASE}",
+            "${Build.MANUFACTURER} ${Build.MODEL}", resources.configuration.locales[0].toLanguageTag())
+        try {
+            startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(mail.url))
+                .putExtra(Intent.EXTRA_SUBJECT, mail.subject).putExtra(Intent.EXTRA_TEXT, mail.body))
+        } catch (_: android.content.ActivityNotFoundException) {
+            getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(Feedback.SUPPORT, mail.text))
+            // A sheet, not a Toast: Android 12+ cuts a toast to two lines, and 13+ covers it with its own clipboard preview
+            bottomSheet { d ->
+                sheetText(s(R.string.feedback_copied), p.onSurface)
+                sheetText(mail.text.trim())
+                sheetButtons((s(android.R.string.ok) to true) to { d.dismiss() })
+            }
+        }
+    }
+
     // ---- detail sheets --------------------------------------------------------------------------------------------
 
     /** A sheet drawn over the list inside this window (edge to edge, unlike a Dialog's window); back or a tap above closes it. */
@@ -367,6 +388,7 @@ class MainActivity : Activity() {
         lateinit var layer: View
         private val back: Any? = if (Build.VERSION.SDK_INT >= 33) android.window.OnBackInvokedCallback { dismiss() } else null
         fun show() {
+            openSheet?.dismiss() // TalkBack or a keyboard can still reach the top bar under a sheet
             frame.addView(layer)
             openSheet = this
             layer.alpha = 0f; layer.animate().alpha(1f).setDuration(150).start()
@@ -469,6 +491,7 @@ class MainActivity : Activity() {
                 setOnCheckedChangeListener { _, on -> Work.run { t.prerelease = on; t.handledTag = null; Work.store.save(); Work.check(t, install = false) } }
             })
         }, LinearLayout.LayoutParams(-1, dp(52)))
+        if (t.pkg == Store.SELF_PKG) sheetAction(s(R.string.send_feedback)) { d.dismiss(); sendFeedback() }
         if (t.pkg != Store.SELF_PKG) sheetAction(s(R.string.stop_updating), p.error) {
             d.dismiss(); Work.run { Work.store.apps.remove(t); Work.store.save() }
         }

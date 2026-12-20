@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">Kiểm tra bản cập nhật</string>
+    <string name="send_feedback">Gửi phản hồi…</string>
+    <string name="feedback_copied">Không có ứng dụng thư nào mở ra, nên địa chỉ và thông tin chi tiết đã được sao chép: hãy dán vào email.</string>
     <string name="clear">Xóa</string>
     <string name="search_hint">Tìm kiếm hoặc dán liên kết kho mã</string>
     <string name="status_checking">Đang kiểm tra bản cập nhật…</string>

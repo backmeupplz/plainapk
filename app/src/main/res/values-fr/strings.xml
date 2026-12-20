@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">Rechercher des mises à jour</string>
+    <string name="send_feedback">Envoyer des commentaires…</string>
+    <string name="feedback_copied">Aucune app de messagerie ne s’est ouverte : l’adresse et les détails ont été copiés. Collez-les dans un e-mail.</string>
     <string name="clear">Effacer</string>
     <string name="search_hint">Rechercher ou coller un lien de dépôt</string>
     <string name="status_checking">Recherche de mises à jour…</string>

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">ตรวจหาการอัปเดต</string>
+    <string name="send_feedback">ส่งความคิดเห็น…</string>
+    <string name="feedback_copied">ไม่มีแอปอีเมลเปิดขึ้นมา จึงคัดลอกที่อยู่และรายละเอียดไว้ให้แล้ว วางลงในอีเมล</string>
     <string name="clear">ล้าง</string>
     <string name="search_hint">ค้นหา หรือวางลิงก์ที่เก็บโค้ด</string>
     <string name="status_checking">กำลังตรวจหาการอัปเดต…</string>

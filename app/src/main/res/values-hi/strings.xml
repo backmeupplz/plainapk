@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">अपडेट जाँचें</string>
+    <string name="send_feedback">फ़ीडबैक भेजें…</string>
+    <string name="feedback_copied">कोई मेल ऐप नहीं खुला, इसलिए पता और जानकारी कॉपी कर दी गई है: इन्हें किसी ईमेल में पेस्ट करें।</string>
     <string name="clear">साफ़ करें</string>
     <string name="search_hint">खोजें, या रिपॉज़िटरी का लिंक चिपकाएँ</string>
     <string name="status_checking">अपडेट जाँचे जा रहे हैं…</string>

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="check_for_updates">Controleren op updates</string>
+    <string name="send_feedback">Feedback sturen…</string>
+    <string name="feedback_copied">Er is geen mail-app geopend, dus het adres en de gegevens zijn gekopieerd: plak ze in een e-mail.</string>
     <string name="clear">Wissen</string>
     <string name="search_hint">Zoek of plak een repositorylink</string>
     <string name="status_checking">Controleren op updates…</string>

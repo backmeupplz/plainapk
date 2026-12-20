@@ -5,6 +5,9 @@
 
     <!-- Top of the screen -->
     <string name="check_for_updates">Check for updates</string>
+    <string name="send_feedback">Send feedback…</string>
+    <!-- When no mail app opens the feedback email -->
+    <string name="feedback_copied">No mail app opened, so the address and details are copied: paste them into an email.</string>
     <string name="clear">Clear</string>
     <string name="search_hint">Search, or paste a repository link</string>
     <string name="status_checking">Checking for updates…</string>
