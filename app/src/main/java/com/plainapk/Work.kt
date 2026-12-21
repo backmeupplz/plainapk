@@ -36,6 +36,8 @@ object Work {
     /** Repos whose install waits for the user's confirmation in Android's dialog. */
     val needsTap: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     val lastCheck get() = ctx.getSharedPreferences("p", 0).getLong("lastCheck", 0)
+    /** When the running or last [checkAll] started; [lastCheck] is written only near its end. */
+    @Volatile var checkStarted = 0L
     @Volatile var foreground = false
     @Volatile var catalogueError: String? = null
     @Volatile var stopRequested = false
@@ -98,6 +100,7 @@ object Work {
 
     /** Looks for new releases of every app and, when [install] is set, installs the ones that are on this phone. */
     fun checkAll(install: Boolean) {
+        checkStarted = System.currentTimeMillis()
         reconcile()
         catalogueError = runCatching { refreshCatalogue() }.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }
         // Our own update restarts this process, so it goes last

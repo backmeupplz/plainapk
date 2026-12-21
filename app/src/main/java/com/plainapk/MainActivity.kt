@@ -29,6 +29,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 
@@ -72,8 +73,16 @@ class MainActivity : Activity() {
     private lateinit var refreshButton: ImageView
     private lateinit var list: ListView
     private lateinit var frame: FrameLayout
+    private lateinit var root: LinearLayout
+    private var bars = android.graphics.Insets.NONE // the system bars the content sits between (none where Android fits the window to them, before 15)
     private val adapter = Adapter()
-    private val refresh = { render() }
+
+    private companion object {
+        const val COLUMN = 720 // dp: the list's widest
+        const val SHEET = 640 // dp: a bottom sheet's widest
+        const val PANE = 400 // dp: the app pane's width
+    }
+    private val refresh = { render(); reopen() }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -108,6 +117,7 @@ class MainActivity : Activity() {
         }
         val clear = iconButton(R.drawable.ic_close, s(R.string.clear)) { search.setText("") }.apply { visibility = View.GONE }
         search = EditText(this).apply {
+            id = android.R.id.edit // so Android keeps the query, cursor and focus across a rotation, fold or resize
             hint = s(R.string.search_hint)
             setHintTextColor(p.muted); setTextColor(p.onSurface); textSize = 16f
             background = null
@@ -130,28 +140,57 @@ class MainActivity : Activity() {
             addView(clear, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
         list = ListView(this).apply {
+            id = android.R.id.list // so Android keeps its scroll position across a rotation, fold or resize
             adapter = this@MainActivity.adapter
             divider = null
             selector = ColorDrawable(0)
             clipToPadding = false
             isVerticalScrollBarEnabled = false
         }
-        val root = LinearLayout(this).apply {
+        // Wide windows (tablets, unfolded foldables, landscape) get a centered column; the list still scrolls from its sides
+        val column = object : LinearLayout(this) {
+            override fun onMeasure(w: Int, h: Int) {
+                val g = maxOf(0, (MeasureSpec.getSize(w) - dp(COLUMN)) / 2)
+                top.setPaddingRelative(dp(24) + g, dp(20), dp(12) + g, dp(16))
+                (searchBar.layoutParams as MarginLayoutParams).apply { leftMargin = dp(16) + g; rightMargin = dp(16) + g }
+                list.setPaddingRelative(g, 0, g, list.paddingBottom)
+                super.onMeasure(w, h)
+            }
+        }.apply {
             orientation = LinearLayout.VERTICAL
             addView(top)
             addView(searchBar, LinearLayout.LayoutParams(-1, dp(56)).apply { setMargins(dp(16), 0, dp(16), dp(4)) })
             addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
         }
+        // The column, and beside it on expanded windows the open app's pane (see bottomSheet)
+        root = LinearLayout(this).apply { addView(column, LinearLayout.LayoutParams(0, -1, 1f)) }
         // Edge to edge: keep content clear of the status bar, navigation bar and keyboard
         root.setOnApplyWindowInsetsListener { v, insets ->
-            val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
-            v.setPadding(i.left, i.top, i.right, 0)
-            list.setPadding(0, 0, 0, i.bottom + dp(24))
+            val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+            bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsets.Type.ime()).bottom
+            // The keyboard lifts the whole row, so it doesn't cover the buttons of a pane beside the list either
+            v.setPadding(i.left, i.top, i.right, ime)
+            list.setPaddingRelative(list.paddingStart, 0, list.paddingEnd, (if (ime > 0) 0 else i.bottom) + dp(24))
             insets
         }
         frame = FrameLayout(this).apply { addView(root) }
         setContentView(frame)
-        Work.run { Work.checkAll(install = false) }
+        // Not again on every rotation or fold, which recreates the activity
+        if (state == null || System.currentTimeMillis() - maxOf(Work.lastCheck, Work.checkStarted) > 15 * 60_000) { Work.checkStarted = System.currentTimeMillis(); Work.run { Work.checkAll(install = false) } }
+
+        // A rotation, fold or resize recreates the activity: bring back the category and open sheet (the views keep the query and scroll)
+        if (state != null) {
+            category = state.getString("category")
+            reopening = state.getString("sheet")
+            list.post { reopen() }
+        }
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putString("category", category)
+        out.putString("sheet", openSheet?.key ?: reopening)
     }
 
     override fun onResume() {
@@ -210,6 +249,7 @@ class MainActivity : Activity() {
             val ready = updates.filter { !Work.busy.containsKey(it.repo) && it.pendingTag == null }
             out += Header(plural(R.plurals.updates_header, updates.size), if (ready.size > 1) s(R.string.update_all) else null) {
                 Work.stopRequested = false
+                ready.forEach { closeSheetOf(it.repo) }
                 Work.run { ready.sortedBy { it.pkg == Store.SELF_PKG }.forEach { Work.check(it, install = true, force = true) } }
             }
             updates.sortedBy { label(it).lowercase() }.forEach { out += appItem(it) }
@@ -340,7 +380,7 @@ class MainActivity : Activity() {
             else -> null
         }
         return Item(label(t), subtitle, icon(t.pkg), label(t), button, filled = update,
-            onButton = { if (foreign) sheet(t) else { Work.stopRequested = false; Work.run { Work.check(t, install = true, force = true) } } },
+            onButton = { if (foreign) sheet(t) else { closeSheetOf(t.repo); Work.stopRequested = false; Work.run { Work.check(t, install = true, force = true) } } },
             onClick = { sheet(t) }, progress = if (busy != null && pct != null) pct else null,
             accent = busy == null && t.error == null && newRelease(t), warn = busy == null && t.error != null)
     }
@@ -354,42 +394,77 @@ class MainActivity : Activity() {
 
     private fun add(t: Tracked) {
         search.setText("")
+        closeSheetOf(t.repo)
         Work.stopRequested = false
-        Work.run { Work.store.apps.add(t); Work.store.save(); Work.check(t, install = true) }
+        // Once only: the pane beside the list can still offer Install for an app its row just added
+        Work.run { if (Work.store.find(t.repo) == null) { Work.store.apps.add(t); Work.store.save(); Work.check(t, install = true) } }
     }
 
-    private fun track(l: Listing) = add(Tracked(l.repo, l.pkg, l.name, asset = l.asset, signer = l.signer))
+    private fun tracked(l: Listing) = Tracked(l.repo, l.pkg, l.name, asset = l.asset, signer = l.signer)
+    private fun track(l: Listing) = add(tracked(l))
 
     private fun open(url: String) = runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 
     /** The mail app with an email to support written (Feedback.kt); with none, the address and details are copied and shown. */
     private fun sendFeedback() {
-        val info = packageManager.getPackageInfo(packageName, 0)
-        val mail = Feedback.of(info.versionName ?: "", info.longVersionCode.toString(), "Android ${Build.VERSION.RELEASE}",
-            "${Build.MANUFACTURER} ${Build.MODEL}", resources.configuration.locales[0].toLanguageTag())
+        val mail = feedback()
         try {
             startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(mail.url))
                 .putExtra(Intent.EXTRA_SUBJECT, mail.subject).putExtra(Intent.EXTRA_TEXT, mail.body))
         } catch (_: android.content.ActivityNotFoundException) {
             getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(Feedback.SUPPORT, mail.text))
-            // A sheet, not a Toast: Android 12+ cuts a toast to two lines, and 13+ covers it with its own clipboard preview
-            bottomSheet { d ->
-                sheetText(s(R.string.feedback_copied), p.onSurface)
-                sheetText(mail.text.trim())
-                sheetButtons((s(android.R.string.ok) to true) to { d.dismiss() })
-            }
+            feedbackCopied(mail)
+        }
+    }
+
+    private fun feedback(): Feedback {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        return Feedback.of(info.versionName ?: "", info.longVersionCode.toString(), "Android ${Build.VERSION.RELEASE}",
+            "${Build.MANUFACTURER} ${Build.MODEL}", resources.configuration.locales[0].toLanguageTag())
+    }
+
+    // A sheet, not a Toast: Android 12+ cuts a toast to two lines, and 13+ covers it with its own clipboard preview
+    private fun feedbackCopied(mail: Feedback) = bottomSheet("feedback") { d ->
+        sheetText(s(R.string.feedback_copied), p.onSurface)
+        sheetText(mail.text.trim())
+        sheetButtons((s(android.R.string.ok) to true) to { d.dismiss() })
+    }
+
+    /** A pane beside the list stays tappable and isn't rebuilt: close it once its row starts what it offers, or it'd offer it again. */
+    private fun closeSheetOf(repo: String) = openSheet?.takeIf { it.key.endsWith(" $repo") }?.dismiss()
+
+    /** Opens again the sheet that was open before a rotation, fold or resize, if what it showed is still there. */
+    private fun reopen() {
+        val key = reopening ?: return
+        val repo = key.substringAfter(' ')
+        // After the process was killed the catalogue still loads in the background: wait for it (refresh calls again)
+        if (Work.store.catalogue.isEmpty() && Work.store.find(repo) == null && key != "feedback") return
+        reopening = null
+        val listing = Work.store.catalogue.firstOrNull { it.repo == repo }
+        when (key.substringBefore(' ')) {
+            "app" -> Work.store.find(repo)?.let { sheet(it) }
+            "listing" -> listing?.let { listing(it) }
+            "switch" -> (Work.store.find(repo) ?: listing?.let { tracked(it) })?.let { confirmSwitch(it) }
+            "feedback" -> feedbackCopied(feedback())
         }
     }
 
     // ---- detail sheets --------------------------------------------------------------------------------------------
 
-    /** A sheet drawn over the list inside this window (edge to edge, unlike a Dialog's window); back or a tap above closes it. */
-    private inner class Sheet {
+    /**
+     * A sheet drawn over the list inside this window (edge to edge, unlike a Dialog's window); back or a tap above closes it.
+     * On expanded windows it is a pane beside the list instead, which back closes and another row replaces.
+     */
+    private inner class Sheet(val key: String) {
         lateinit var layer: View
+        val pane = resources.getBoolean(R.bool.pane) // windows 840 dp and wider: Material's expanded class
         private val back: Any? = if (Build.VERSION.SDK_INT >= 33) android.window.OnBackInvokedCallback { dismiss() } else null
         fun show() {
             openSheet?.dismiss() // TalkBack or a keyboard can still reach the top bar under a sheet
-            frame.addView(layer)
+            reopening = null // one the user opened wins over the one a recreation still waits to bring back
+            // The keyboard from the search would cover the sheet's buttons
+            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(frame.windowToken, 0)
+            if (pane) root.addView(layer) else frame.addView(layer)
             openSheet = this
             layer.alpha = 0f; layer.animate().alpha(1f).setDuration(150).start()
             if (Build.VERSION.SDK_INT >= 33)
@@ -399,11 +474,14 @@ class MainActivity : Activity() {
             if (openSheet !== this) return
             openSheet = null
             if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.unregisterOnBackInvokedCallback(back as android.window.OnBackInvokedCallback)
-            layer.animate().alpha(0f).setDuration(120).withEndAction { frame.removeView(layer) }.start()
+            // A pane goes at once, so the list doesn't squeeze between two panes while one fades
+            if (pane) root.removeView(layer)
+            else layer.animate().alpha(0f).setDuration(120).withEndAction { frame.removeView(layer) }.start()
         }
     }
 
     private var openSheet: Sheet? = null
+    private var reopening: String? = null // the sheet to open again after a recreation, until it has been
 
     @Deprecated("Android 12 only; 13+ uses the OnBackInvokedCallback above")
     @android.annotation.SuppressLint("GestureBackNavigation") // only Android 12 lands here, which has no OnBackInvokedDispatcher
@@ -411,22 +489,31 @@ class MainActivity : Activity() {
         openSheet?.dismiss() ?: @Suppress("DEPRECATION") super.onBackPressed()
     }
 
-    private fun bottomSheet(build: LinearLayout.(Sheet) -> Unit) {
-        val d = Sheet()
+    private fun bottomSheet(key: String, build: LinearLayout.(Sheet) -> Unit) {
+        val d = Sheet(key)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(p.surface, dp(28f), dp(28f), 0f, 0f)
-            setPadding(dp(24), dp(12), dp(24), dp(24))
-            addView(View(context).apply { background = rounded(p.muted, dp(2f)); alpha = 0.4f },
+            if (!d.pane) addView(View(context).apply { background = rounded(p.muted, dp(2f)); alpha = 0.4f },
                 LinearLayout.LayoutParams(dp(32), dp(4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(20) })
             build(d)
         }
-        box.setPadding(dp(24), dp(12), dp(24), dp(24) + (frame.rootWindowInsets?.getInsets(WindowInsets.Type.navigationBars())?.bottom ?: 0))
-        d.layer = FrameLayout(this).apply {
+        // Scrolls when it's taller than the window (a landscape phone), and stays at most SHEET wide on big screens
+        val sheet = object : ScrollView(this) {
+            override fun onMeasure(w: Int, h: Int) = super.onMeasure(MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(w), dp(SHEET)), MeasureSpec.EXACTLY), h)
+        }.apply {
+            background = rounded(p.surface, dp(28f), dp(28f), 0f, 0f)
+            isVerticalScrollBarEnabled = false
+            isClickable = true
+            addView(box)
+        }
+        d.layer = if (d.pane) sheet.apply { layoutParams = LinearLayout.LayoutParams(dp(PANE), -1).apply { topMargin = dp(12); marginEnd = dp(16) } }
+        else FrameLayout(this).apply {
             setBackgroundColor(0x66000000)
             setOnClickListener { d.dismiss() }
-            addView(box.apply { isClickable = true }, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+            addView(sheet, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         }
+        if (!d.pane) d.layer.setPadding(bars.left, bars.top, bars.right, 0)
+        box.setPadding(dp(24), dp(if (d.pane) 24 else 12), dp(24), dp(24) + bars.bottom)
         d.show()
     }
 
@@ -462,7 +549,7 @@ class MainActivity : Activity() {
         }
     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20); bottomMargin = dp(8) })
 
-    private fun sheet(t: Tracked) = bottomSheet { d ->
+    private fun sheet(t: Tracked) = bottomSheet("app ${t.repo}") { d ->
         val info = Work.installed(t.pkg)
         sheetHeader(label(t), t.repo.substringAfter("://"), icon(t.pkg))
         val lines = mutableListOf<String>()
@@ -510,7 +597,7 @@ class MainActivity : Activity() {
         sheetText(s(R.string.signatures, installerName(pkg), have.joinToString { short(it) }, host, expected?.let { short(it) } ?: s(R.string.unknown)))
     }
 
-    private fun confirmSwitch(t: Tracked) = bottomSheet { d ->
+    private fun confirmSwitch(t: Tracked) = bottomSheet("switch ${t.repo}") { d ->
         val name = label(t)
         val host = Forge.host(t.repo)
         sheetHeader(s(R.string.switch_title, name, host), t.repo.substringAfter("://"), icon(t.pkg))
@@ -521,7 +608,7 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun listing(l: Listing) = bottomSheet { d ->
+    private fun listing(l: Listing) = bottomSheet("listing ${l.repo}") { d ->
         val here = Work.installed(l.pkg) != null
         sheetHeader(l.name, l.repo.substringAfter("://"), icon(l.pkg) ?: icons.get(l))
         if (l.summary.isNotEmpty()) sheetText(l.summary, p.onSurface)
@@ -534,7 +621,7 @@ class MainActivity : Activity() {
         val buttons = mutableListOf<Pair<Pair<String, Boolean>, () -> Unit>>()
         if (!here) buttons += (s(R.string.install) to true) to { d.dismiss(); track(l) }
         else if (canUpdate(l)) buttons += (s(R.string.keep_updated) to true) to { d.dismiss(); track(l) }
-        else buttons += (s(R.string.switch_button) to true) to { d.dismiss(); confirmSwitch(Tracked(l.repo, l.pkg, l.name, asset = l.asset, signer = l.signer)) }
+        else buttons += (s(R.string.switch_button) to true) to { d.dismiss(); confirmSwitch(tracked(l)) }
         if (buttons.isNotEmpty()) sheetButtons(*buttons.toTypedArray())
         sheetAction(s(R.string.view_source, Forge.host(l.repo))) { d.dismiss(); open(l.repo) }
     }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sheets show as a pane beside the list on expanded windows (values-w840dp). A resource, not a width check, so crossing 840 dp recreates the activity even when the orientation stays the same (split screen, desktop windows) -->
+    <bool name="pane">false</bool>
+</resources>
