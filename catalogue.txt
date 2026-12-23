@@ -45,6 +45,7 @@ https://github.com/backmeupplz/plainwallet
 https://github.com/backmeupplz/absplus
 https://github.com/backmeupplz/meshtastic-plus
 https://git.borodutch.com/backmeupplz/spinwell
+https://git.borodutch.com/backmeupplz/yawn
 https://gitlab.com/ironfox-oss/IronFox
 https://codeberg.org/Freeyourgadget/Gadgetbridge
 https://github.com/yanislav-igonin/lightweight-baby-android
