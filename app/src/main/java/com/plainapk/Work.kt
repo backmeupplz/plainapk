@@ -133,7 +133,9 @@ object Work {
     /** Downloads, checks and hands the release to the system installer. */
     fun update(t: Tracked, rel: Release) {
         val asset = Forge.pick(rel.assets, Build.SUPPORTED_ABIS.toList(), t.asset, t.repo)
-        if (asset == null) { t.error = s(R.string.no_apk, rel.tag); t.handledTag = rel.tag; return }
+        // The APK may still be on its way (attached by hand after the release): not handled, so every check looks again,
+        // and not the latest, so it doesn't count as an update meanwhile
+        if (asset == null) { t.error = s(R.string.no_apk, rel.tag); t.latestTag = t.handledTag; return }
         busy[t.repo] = s(R.string.downloading, rel.tag); changed()
         val dir = File(ctx.cacheDir, "apk").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() } // one download at a time; leftovers are from killed runs

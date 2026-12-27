@@ -14,7 +14,7 @@ data class Tracked(
     var asset: String? = null, // file name pattern when a release has several APKs
     var prerelease: Boolean = false,
     var signer: String? = null, // SHA-256 of the signing certificate, pinned at the first install
-    var latestTag: String? = null, // newest release seen
+    var latestTag: String? = null, // newest release seen that has an APK
     var handledTag: String? = null, // release already installed or definitively turned down
     var pendingTag: String? = null, // handed to the system installer, not confirmed yet
     var pendingCode: Long = 0,
